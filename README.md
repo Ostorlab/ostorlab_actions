@@ -148,8 +148,11 @@ with:
     src/legacy/app.py
 ```
 
-`*` matches inside one folder and `**` matches across folders. To exclude a whole folder, write `tests/**`. With a path
-ending with a slash, such as `tests/`, Ostorlab does not create the scan and the job fails with exit code 2:
+`*` matches inside one folder and `**` matches across folders. Paths start from the root of the repository: `app.py` only
+matches the file at the root, and `**/app.py` matches it in any folder.
+
+To exclude a whole folder, write `tests/**`. With a path ending with a slash, such as `tests/`, Ostorlab does not create
+the scan and the job fails with exit code 2:
 `invalid file path(s) tests/: folders are not supported, use a pattern such as src/** for the files of a folder`.
 
 To scan only specific files, use `included_files` in the same one-path-or-glob-per-line format:
