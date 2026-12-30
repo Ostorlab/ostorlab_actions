@@ -132,7 +132,7 @@ workflows triggered by pull requests from forks.
 Repository scanning requires `v2.2.0` or later of this action; older tags, such as `v1.1.1`, do not support
 `asset_type: repository`.
 
-#### Ignoring files
+#### Excluding or including files
 
 To list the files that should not be processed, use `excluded_files`, with one path or glob pattern per line, from the
 root of the repository:
@@ -148,11 +148,24 @@ with:
     src/legacy/app.py
 ```
 
-`*` matches inside one folder and `**` matches across folders. To ignore a whole folder, write `tests/**`: a path ending
-with a slash, such as `tests/`, is refused.
+`*` matches inside one folder and `**` matches across folders. To exclude a whole folder, write `tests/**`. With a path
+ending with a slash, such as `tests/`, Ostorlab does not create the scan and the job fails with exit code 2:
+`invalid file path(s) tests/: folders are not supported, use a pattern such as src/** for the files of a folder`.
 
-To do the opposite, use `included_files` to list the only files that should be processed. Set only one of the
-two: the job fails when both are set.
+To list the only files that should be processed, use `included_files`, in the same format:
+
+```yaml
+with:
+  scan_profile: source_code_fast_scan
+  asset_type: repository
+  ostorlab_api_key: ${{ secrets.ostorlab_api_key }}
+  included_files: |
+    src/payments/**
+    src/checkout/app.py
+```
+
+Set only one of the two inputs. When both are set, the job fails with exit code 2 before any scan is created:
+`Choose either --excluded-file or --included-file, not both.`
 
 ### Sbom/Lock Files
 
@@ -215,9 +228,9 @@ The Github actions the following options:
 - **`extra`**: [Optional] - Extra argument flags to pass to the Ostorlab ci-scan CLI. Common use case is passing the scan
   test credentials.
 - **`excluded_files`**: [Optional] - Only for `repository`. Files that should not be processed, one path or glob pattern
-  per line.
+  per line, from the root of the repository.
 - **`included_files`**: [Optional] - Only for `repository`. The only files that should be processed, one path or glob
-  pattern per line. Cannot be used with `excluded_files`.
+  pattern per line, from the root of the repository. Cannot be used with `excluded_files`.
 
 ### Action outputs
 
