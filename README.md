@@ -132,6 +132,44 @@ workflows triggered by pull requests from forks.
 Repository scanning requires `v2.2.0` or later of this action; older tags, such as `v1.1.1`, do not support
 `asset_type: repository`.
 
+#### Excluding or including files
+
+To list the files that should not be processed, use `excluded_files`, with one path or glob pattern per line, from the
+root of the repository:
+
+```yaml
+with:
+  scan_profile: source_code_fast_scan
+  asset_type: repository
+  ostorlab_api_key: ${{ secrets.ostorlab_api_key }}
+  excluded_files: |
+    tests/**
+    **/generated.py
+    src/legacy/app.py
+```
+
+`*` matches inside one folder and `**` matches across folders. Paths start from the root of the repository: `app.py` only
+matches the file at the root, and `**/app.py` matches it in any folder.
+
+To exclude a whole folder, write `tests/**`. With a path ending with a slash, such as `tests/`, Ostorlab does not create
+the scan and the job fails with exit code 2:
+`invalid file path(s) tests/: folders are not supported, use a pattern such as src/** for the files of a folder`.
+
+To scan only specific files, use `included_files` in the same one-path-or-glob-per-line format:
+
+```yaml
+with:
+  scan_profile: source_code_fast_scan
+  asset_type: repository
+  ostorlab_api_key: ${{ secrets.ostorlab_api_key }}
+  included_files: |
+    src/payments/**
+    src/checkout/app.py
+```
+
+Set only one of the two inputs. When both are set, the job fails with exit code 2 before any scan is created:
+`Choose either --excluded-file or --included-file, not both.`
+
 ### Sbom/Lock Files
 
 You can supply your SBOM/Lock files to enhance the scan analysis, to do so use the `extra` 
@@ -192,6 +230,10 @@ The Github actions the following options:
 - **`max_wait_minutes`**: [Optional] - Max wait time in minutes, pipeline will not fail if the scan times out.
 - **`extra`**: [Optional] - Extra argument flags to pass to the Ostorlab ci-scan CLI. Common use case is passing the scan
   test credentials.
+- **`excluded_files`**: [Optional] - Only for `repository`. Files that should not be processed, one path or glob pattern
+  per line, from the root of the repository.
+- **`included_files`**: [Optional] - Only for `repository`. The only files that should be processed, one path or glob
+  pattern per line, from the root of the repository. Cannot be used with `excluded_files`.
 
 ### Action outputs
 
