@@ -36,6 +36,12 @@ inputs:
   max_risk:
     description: Maximum number of risks to report for a deep source code scan paid with ai_provider_api_key_id.
     required: false
+  excluded_files:
+    description: Files that should not be processed, one path or glob pattern per line, from the root of the repository. Only for the repository asset type.
+    required: false
+  included_files:
+    description: The only files that should be processed, one path or glob pattern per line, from the root of the repository. Cannot be used with excluded_files. Only for the repository asset type.
+    required: false
 
 outputs:
   scan_id:
@@ -73,7 +79,18 @@ runs:
         if [ -n "$INPUT_MAX_RISK" ]; then
           INPUT_MAX_RISK_ARG="--max-risk=$INPUT_MAX_RISK"
         fi
-        ostorlab --api-key="$INPUT_OSTORLAB_API_KEY" ci-scan run --log-flavor=github --title="$INPUT_SCAN_TITLE" --scan-profile="$INPUT_SCAN_PROFILE" --break-on-risk-rating="$INPUT_BREAK_ON_RISK_RATING" --max-wait-minutes="$INPUT_MAX_WAIT_MINUTES" --source="github" --repository="$GITHUB_REPOSITORY" --pr-number="$GITHUB_PR_NUMBER" $INPUT_EXTRA $INPUT_TOKENS_ARG $INPUT_AI_PROVIDER_API_KEY_ID_ARG $INPUT_MAX_RISK_ARG $INPUT_ASSET_TYPE $INPUT_TARGET
+        FILE_ARGS=()
+        while read -r file; do
+          if [ -n "$file" ]; then
+            FILE_ARGS+=("--excluded-file=$file")
+          fi
+        done <<< "$INPUT_EXCLUDED_FILES"
+        while read -r file; do
+          if [ -n "$file" ]; then
+            FILE_ARGS+=("--included-file=$file")
+          fi
+        done <<< "$INPUT_INCLUDED_FILES"
+        ostorlab --api-key="$INPUT_OSTORLAB_API_KEY" ci-scan run --log-flavor=github --title="$INPUT_SCAN_TITLE" --scan-profile="$INPUT_SCAN_PROFILE" --break-on-risk-rating="$INPUT_BREAK_ON_RISK_RATING" --max-wait-minutes="$INPUT_MAX_WAIT_MINUTES" --source="github" --repository="$GITHUB_REPOSITORY" --pr-number="$GITHUB_PR_NUMBER" $INPUT_EXTRA $INPUT_TOKENS_ARG $INPUT_AI_PROVIDER_API_KEY_ID_ARG $INPUT_MAX_RISK_ARG $INPUT_ASSET_TYPE $INPUT_TARGET "${FILE_ARGS[@]}"
       shell: bash
       env:
         INPUT_OSTORLAB_API_KEY: ${{ inputs.ostorlab_api_key }}
@@ -85,6 +102,8 @@ runs:
         INPUT_TOKENS: ${{ inputs.tokens }}
         INPUT_AI_PROVIDER_API_KEY_ID: ${{ inputs.ai_provider_api_key_id }}
         INPUT_MAX_RISK: ${{ inputs.max_risk }}
+        INPUT_EXCLUDED_FILES: ${{ inputs.excluded_files }}
+        INPUT_INCLUDED_FILES: ${{ inputs.included_files }}
         INPUT_ASSET_TYPE: ${{ inputs.asset_type }}
         INPUT_TARGET: ${{ inputs.target }}
         GITHUB_REPOSITORY: ${{ github.repository }}

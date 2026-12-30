@@ -132,6 +132,28 @@ workflows triggered by pull requests from forks.
 Repository scanning requires `v2.2.0` or later of this action; older tags, such as `v1.1.1`, do not support
 `asset_type: repository`.
 
+#### Ignoring files
+
+To list the files that should not be processed, use `excluded_files`, with one path or glob pattern per line, from the
+root of the repository:
+
+```yaml
+with:
+  scan_profile: source_code_fast_scan
+  asset_type: repository
+  ostorlab_api_key: ${{ secrets.ostorlab_api_key }}
+  excluded_files: |
+    tests/**
+    **/generated.py
+    src/legacy/app.py
+```
+
+`*` matches inside one folder and `**` matches across folders. To ignore a whole folder, write `tests/**`: a path ending
+with a slash, such as `tests/`, is refused.
+
+To do the opposite, use `included_files` to list the only files that should be processed. Set only one of the
+two: the job fails when both are set.
+
 ### Sbom/Lock Files
 
 You can supply your SBOM/Lock files to enhance the scan analysis, to do so use the `extra` 
@@ -192,6 +214,10 @@ The Github actions the following options:
 - **`max_wait_minutes`**: [Optional] - Max wait time in minutes, pipeline will not fail if the scan times out.
 - **`extra`**: [Optional] - Extra argument flags to pass to the Ostorlab ci-scan CLI. Common use case is passing the scan
   test credentials.
+- **`excluded_files`**: [Optional] - Only for `repository`. Files that should not be processed, one path or glob pattern
+  per line.
+- **`included_files`**: [Optional] - Only for `repository`. The only files that should be processed, one path or glob
+  pattern per line. Cannot be used with `excluded_files`.
 
 ### Action outputs
 
